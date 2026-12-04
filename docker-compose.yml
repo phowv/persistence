@@ -77,6 +77,7 @@ services:
       FILE_ACCESS_EXPIRES: "${FILE_ACCESS_EXPIRES}"
       JWT_ACCESS_EXPIRES: "${JWT_ACCESS_EXPIRES}"
       JWT_REFRESH_EXPIRES: "${JWT_REFRESH_EXPIRES}"
+      FRONTEND_ORIGIN: "${FRONTEND_ORIGIN}"
     depends_on:
       postgres:
         condition: service_healthy
