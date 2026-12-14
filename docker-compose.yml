@@ -2,35 +2,46 @@ services:
   postgres:
     image: postgres
     environment:
-      POSTGRES_DB: "${POSTGRES_DB}"
-      POSTGRES_USER: "${POSTGRES_USER}"
-      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+      POSTGRES_DB: postgres
+      POSTGRES_USER: "${POSTGRES_ADMIN_USER}"
+      POSTGRES_PASSWORD: "${POSTGRES_ADMIN_PASSWORD}"
       POSTGRES_PORT: 5432
       PGDATA: /var/lib/database/pgdata
     ports:
       - "${POSTGRES_PORT}:5432"
     volumes:
       - ./data/postgresql:/var/lib/database
-      - ./postgres/init.sql.template:/init.sql.template
-      - ./postgres/init.sh:/docker-entrypoint-initdb.d/init.sh
+      - ./postgres-provisioner/init.sql.template:/init.sql.template
+      - ./postgres-provisioner/init.sh:/docker-entrypoint-initdb.d/init.sh
     healthcheck:
       test: pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}
       interval: 5s
       timeout: 10s
       retries: 5
 
-  migrator:
-    build: ./migrations
+  postgres-provisioner:
+    build: ./postgres-provisioner
+    env_file:
+      - .env
     environment:
-      MIGRATION_VERSION: "${MIGRATION_VERSION:-}"
-      POSTGRES_DB: "${POSTGRES_DB}"
-      POSTGRES_USER: "${POSTGRES_USER}"
-      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
-      POSTGRES_HOST: "postgres"
-      POSTGRES_PORT: "5432"
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
     depends_on:
       postgres:
         condition: service_healthy
+
+  migrator:
+    build: ./migrations
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+    depends_on:
+      postgres:
+        condition: service_healthy
+      postgres-provisioner:
+        condition: service_completed_successfully
 
   minio:
     image: docker.io/pgsty/silo
@@ -53,31 +64,15 @@ services:
     build: ../api-server
     ports:
       - "${SERVER_PORT}:8080"
+    env_file:
+      - .env
     environment:
-      APP_ENV: "${APP_ENV}"
-      SERVER_TIMEOUT: "${SERVER_TIMEOUT}"
-      POSTGRES_HOST: "postgres"
-      POSTGRES_PORT: "5432"
-      POSTGRES_DB: "${POSTGRES_DB}"
-      POSTGRES_USER: "${POSTGRES_USER}"
-      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
-      MINIO_HOST: "minio"
-      MINIO_DATA_PORT: "9000"
-      MINIO_USER: "${MINIO_USER}" 
-      MINIO_PASSWORD: "${MINIO_PASSWORD}"
-      JWT_ACCESS_SECRET: "${JWT_ACCESS_SECRET}"
-      JWT_REFRESH_SECRET: "${JWT_REFRESH_SECRET}"
-      KEY_SIGNER_SECRET: "${KEY_SIGNER_SECRET}"
-      SMTP_HOST: "${SMTP_HOST}"
-      SMTP_USER: "${SMTP_USER}"
-      SMTP_PASSWORD: "${SMTP_PASSWORD}"
-      SMTP_FROM_ADDRESS: "${SMTP_FROM_ADDRESS}"
-      VERIFICATION_CODE: "${VERIFICATION_CODE}"
-      INITIAL_PHOTOS_QUOTA: "${INITIAL_PHOTOS_QUOTA}"
-      FILE_ACCESS_EXPIRES: "${FILE_ACCESS_EXPIRES}"
-      JWT_ACCESS_EXPIRES: "${JWT_ACCESS_EXPIRES}"
-      JWT_REFRESH_EXPIRES: "${JWT_REFRESH_EXPIRES}"
-      FRONTEND_ORIGIN: "${FRONTEND_ORIGIN}"
+      SERVER_HOST: 0.0.0.0
+      SERVER_PORT: 8080
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      MINIO_HOST: minio
+      MINIO_DATA_PORT: 9000
     depends_on:
       postgres:
         condition: service_healthy
