@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres
+    image: pgvector/pgvector:pg19
     environment:
       POSTGRES_DB: postgres
       POSTGRES_USER: "${POSTGRES_ADMIN_USER}"
@@ -21,6 +21,7 @@ services:
 
   postgres-provisioner:
     build: ./postgres-provisioner
+    restart: "no"
     env_file:
       - .env
     environment:
@@ -59,6 +60,19 @@ services:
       interval: 5s
       timeout: 10s
       retries: 5
+
+  minio-provisioner:
+    build: ./minio-provisioner
+    restart: "no"
+    environment:
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_USER: ${MINIO_USER}
+      MINIO_PASSWORD: ${MINIO_PASSWORD}
+      MINIO_ML_USER: ${MINIO_ML_USER}
+      MINIO_ML_PASSWORD: ${MINIO_ML_PASSWORD}
+    depends_on:
+      minio:
+        condition: service_healthy
 
   backend-server:
     build: ../api-server
