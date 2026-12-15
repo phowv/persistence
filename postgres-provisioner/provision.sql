@@ -11,6 +11,12 @@
 \getenv analytics_view_user POSTGRES_ANALYTICS_VIEW_USER
 \getenv analytics_view_password POSTGRES_ANALYTICS_VIEW_PASSWORD
 
+\getenv ml_db POSTGRES_ML_DB
+\getenv ml_user POSTGRES_ML_USER
+\getenv ml_password POSTGRES_ML_PASSWORD
+\getenv ml_view_user POSTGRES_ML_VIEW_USER
+\getenv ml_view_password POSTGRES_ML_VIEW_PASSWORD
+
 SELECT pg_advisory_lock(724019);
 
 SELECT (
@@ -27,6 +33,8 @@ SELECT (
                 (:'main_user'),
                 (:'analytics_user'),
                 (:'analytics_view_user')
+                (:'ml_user'),
+                (:'ml_view_user')
         ) AS roles(name)
     )
     AND NOT EXISTS (
@@ -37,6 +45,8 @@ SELECT (
                 (:'main_user'),
                 (:'analytics_user'),
                 (:'analytics_view_user')
+                (:'ml_user'),
+                (:'ml_view_user')
         ) AS roles(name)
         WHERE octet_length(name) NOT BETWEEN 1 AND 63
     )
@@ -60,6 +70,8 @@ FROM (
         (:'main_user', :'main_password'),
         (:'analytics_user', :'analytics_password'),
         (:'analytics_view_user', :'analytics_view_password')
+        (:'ml_user', :'ml_password'),
+        (:'ml_view_user', :'ml_view_password')
 ) AS roles(name, password)
 WHERE NOT EXISTS (
     SELECT 1
@@ -103,6 +115,7 @@ FROM (
     VALUES
         (:'main_db'),
         (:'analytics_db')
+        (:'ml_db')
 ) AS databases(name)
 WHERE NOT EXISTS (
     SELECT 1
@@ -128,12 +141,16 @@ SELECT NOT EXISTS (
 
 REVOKE ALL ON DATABASE :"main_db" FROM PUBLIC;
 REVOKE ALL ON DATABASE :"analytics_db" FROM PUBLIC;
+REVOKE ALL ON DATABASE :"ml_db" FROM PUBLIC;
 
 GRANT CONNECT ON DATABASE :"main_db"
 TO :"main_user";
 
 GRANT CONNECT ON DATABASE :"analytics_db"
 TO :"analytics_user", :"analytics_view_user";
+
+GRANT CONNECT ON DATABASE :"ml_db"
+TO :"ml_user", :"ml_view_user";
 
 SELECT pg_advisory_unlock(724019);
 
@@ -318,4 +335,51 @@ FROM PUBLIC, :"analytics_user", :"analytics_view_user";
 
 COMMIT;
 
+\connect :ml_db
 
+BEGIN;
+
+SELECT pg_advisory_xact_lock(724019);
+
+CREATE SCHEMA IF NOT EXISTS migrate
+AUTHORIZATION :"admin_user";
+
+ALTER DEFAULT PRIVILEGES FOR ROLE :"admin_user"
+GRANT USAGE ON SCHEMAS
+TO :"ml_user", :"ml_view_user";
+
+ALTER DEFAULT PRIVILEGES FOR ROLE :"admin_user"
+GRANT SELECT, INSERT, UPDATE, DELETE
+ON TABLES TO :"ml_user";
+
+ALTER DEFAULT PRIVILEGES FOR ROLE :"admin_user"
+GRANT USAGE, SELECT
+ON SEQUENCES TO :"ml_user";
+
+ALTER DEFAULT PRIVILEGES FOR ROLE :"admin_user"
+GRANT SELECT ON TABLES TO :"ml_view_user";
+
+ALTER DEFAULT PRIVILEGES FOR ROLE :"admin_user"
+GRANT SELECT ON SEQUENCES TO :"ml_view_user";
+
+SELECT format(
+    'GRANT USAGE ON SCHEMA %1$I TO %2$I, %3$I;
+     GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA %1$I TO %2$I;
+     GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA %1$I TO %2$I;
+     GRANT SELECT ON ALL TABLES IN SCHEMA %1$I TO %3$I;
+     GRANT SELECT ON ALL SEQUENCES IN SCHEMA %1$I TO %3$I;',
+    nspname,
+    :'ml_user',
+    :'ml_view_user'
+)
+FROM pg_namespace
+WHERE nspname !~ '^pg_'
+  AND nspname NOT IN ('information_schema', 'migrate')
+\gexec
+
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+
+REVOKE ALL ON SCHEMA migrate
+FROM PUBLIC, :"ml_user", :"ml_view_user";
+
+COMMIT;

@@ -17,3 +17,12 @@ else
   echo "Migrating analytics db up"
   migrate -path=/migrations/analytics/ -database="postgres://${POSTGRES_ADMIN_USER}:${POSTGRES_ADMIN_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_ANALYTICS_DB}?sslmode=disable" up
 fi
+
+if [ -n "$ML_MIGRATION_VERSION" ]; then
+  echo "Migrating ml db to version $ML_MIGRATION_VERSION"
+  migrate -path=/migrations/ml/ -database="postgres://${POSTGRES_ADMIN_USER}:${POSTGRES_ADMIN_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_ML_DB}?sslmode=disable" goto $ML_MIGRATION_VERSION
+else
+  echo "Migrating ml db up"
+  migrate -path=/migrations/ml/ -database="postgres://${POSTGRES_ADMIN_USER}:${POSTGRES_ADMIN_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_ML_DB}?sslmode=disable" up
+fi
+
