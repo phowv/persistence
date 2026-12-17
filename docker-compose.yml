@@ -87,6 +87,7 @@ services:
       POSTGRES_PORT: 5432
       MINIO_HOST: minio
       MINIO_DATA_PORT: 9000
+      RECOMMENDATIONS_ADDR: recommendations:50051
     depends_on:
       postgres:
         condition: service_healthy
@@ -106,3 +107,26 @@ services:
       - "${SITE_SECURE_PORT}:443"
     volumes:
       - /etc/letsencrypt:/etc/letsencrypt:ro
+
+  recommendations:
+    build:
+      context: ../recommendation-system 
+      dockerfile: ../recommendation-system/Dockerfile.serving
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      MINIO_HOST: minio
+      MINIO_DATA_PORT: 9000
+    expose:
+      - "50051"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
+      minio:
+        condition: service_healthy
+      minio-provisioner:
+        condition: service_completed_successfully
