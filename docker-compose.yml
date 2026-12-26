@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: pgvector/pgvector:pg19
+    image: pgvector/pgvector:pg18
     environment:
       POSTGRES_DB: postgres
       POSTGRES_USER: "${POSTGRES_ADMIN_USER}"
