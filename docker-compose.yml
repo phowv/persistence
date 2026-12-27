@@ -117,8 +117,6 @@ services:
     environment:
       POSTGRES_HOST: postgres
       POSTGRES_PORT: 5432
-      MINIO_HOST: minio
-      MINIO_DATA_PORT: 9000
     expose:
       - "50051"
     depends_on:
@@ -130,3 +128,26 @@ services:
         condition: service_healthy
       minio-provisioner:
         condition: service_completed_successfully
+  training:
+    profiles:
+      - manual
+    build:
+      context: ../recommendation-system
+      dockerfile: ../recommendation-system/Dockerfile.training
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      MINIO_ENDPOINT: minio:9000
+      MINIO_SECURE: false
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
+      minio:
+        condition: service_healthy
+      minio-provisioner:
+        condition: service_completed_successfully
+    restart: "no"
