@@ -18,7 +18,7 @@
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 0,
-  "id": 1,
+  "id": 2,
   "links": [],
   "panels": [
     {
@@ -46,7 +46,7 @@
       },
       "gridPos": {
         "h": 5,
-        "w": 6,
+        "w": 7,
         "x": 0,
         "y": 0
       },
@@ -122,8 +122,8 @@
       },
       "gridPos": {
         "h": 5,
-        "w": 8,
-        "x": 6,
+        "w": 9,
+        "x": 7,
         "y": 0
       },
       "id": 2,
@@ -204,8 +204,8 @@
       },
       "gridPos": {
         "h": 5,
-        "w": 7,
-        "x": 14,
+        "w": 8,
+        "x": 16,
         "y": 0
       },
       "id": 5,
@@ -292,7 +292,7 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 9,
+        "w": 12,
         "x": 0,
         "y": 5
       },
@@ -394,7 +394,7 @@
       "gridPos": {
         "h": 8,
         "w": 12,
-        "x": 9,
+        "x": 12,
         "y": 5
       },
       "id": 4,
@@ -426,7 +426,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT\n    event_type,\n    COUNT(*) AS total\nFROM public.interactions\nGROUP BY event_type\nORDER BY total DESC;",
+          "rawSql": "SELECT\n    event_type,\n    COUNT(*) AS total\nFROM public.interactions\nWHERE event_type <> 'photo_impression'\nGROUP BY event_type\nORDER BY total DESC;",
           "refId": "A",
           "sql": {
             "columns": [
@@ -496,7 +496,7 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 15,
+        "w": 12,
         "x": 0,
         "y": 13
       },
@@ -553,6 +553,83 @@
       ],
       "title": "Ndcg metric",
       "type": "barchart"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "PCC52D03280B7034C"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 13
+      },
+      "id": 7,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "12.1.1",
+      "targets": [
+        {
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n    COUNT(*) AS total\nFROM public.interactions\nWHERE event_type = 'photo_impression';",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "Impressions count",
+      "type": "stat"
     }
   ],
   "preload": false,
