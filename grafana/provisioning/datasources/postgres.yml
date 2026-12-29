@@ -1,0 +1,16 @@
+apiVersion: 1
+
+datasources:
+  - name: PostgreSQL
+    type: postgres
+    access: proxy
+    url: ${POSTGRES_HOST}
+    database: ${POSTGRES_ML_DB}
+    user: ${POSTGRES_ML_VIEW_USER}
+    secureJsonData:
+      password: ${POSTGRES_ML_VIEW_PASSWORD}
+    jsonData:
+      sslmode: disable
+      postgresVersion: 1600
+      timescaledb: false
+    isDefault: true

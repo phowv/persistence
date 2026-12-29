@@ -1,0 +1,20 @@
+services:
+  grafana:
+    image: grafana/grafana:12.1.1
+    container_name: grafana
+    restart: unless-stopped
+    ports:
+      - "${GRAFANA_PORT}:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_USER}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD}
+
+      POSTGRES_HOST: postgres:5432
+      POSTGRES_ML_DB: ${POSTGRES_ML_DB}
+      POSTGRES_ML_VIEW_USER: ${POSTGRES_ML_VIEW_USER}
+      POSTGRES_ML_VIEW_PASSWORD: ${POSTGRES_ML_VIEW_PASSWORD}
+
+    volumes:
+      - ./data/grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning
+      - ./grafana/dashboards:/var/lib/grafana/dashboards
